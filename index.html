@@ -145,7 +145,7 @@ osm-92080455 -> osm-92080381
 <h3>Loading Public Transit Data</h3> 
 
 Grab the GTFS file for your favorite transit agency. Here, we grab the GTFS for the transit system in Redding, CA:
-<pre style="background-color:#F5F5F5"> $ wget http://trilliumtransit.com/transit_feeds/redding/google_transit.zip -O redding_gtfs.zip</pre>
+<pre style="background-color:#F5F5F5"> $ wget http://trilliumtransit.com/transit_feeds/redding-ca-us/gtfs.zip -O redding_gtfs.zip</pre>
 <p>Compile the GTFS into a GTFSDB, and then compile that GTFSDB into a graph<p>
 <pre style="background-color:#F5F5F5"> $ gs_gtfsdb_build redding_gtfs.zip redding.gtfsdb
  $ gs_import_gtfs redding.gdb redding.gtfsdb</pre>
@@ -156,6 +156,20 @@ should print
 	&lt;TripBoard int_sid=0 sid=105A166 agency=0 calendar=165157760 timezone=164034504 boardings=[('1572A105B166', 23964), ('1598A105B166', 27564), ('1602A105B166', 31164), ('1607A105B166', 34764), ('1600A105B166', 38364), ('1605A105B166', 41964), ('1603A105B166', 45564), ('1608A105B166', 49164), ('1601A105B166', 52764), ('1606A105B166', 56364), ('1599A105B166', 59964), ('1604A105B166', 63564), ('1609A105B166', 67164)]&gt;
 sta-3622 -> psv-0-000-004-106A166 
 	&lt;TripBoard int_sid=1 sid=106A166 agency=0 calendar=165157760 timezone=164034504 boardings=[('2459A106B166', 34764), ('1635A106B166', 38364), ('1640A106B166', 41964), ('1638A106B166', 45564), ('1643A106B166', 49164), ('1636A106B166', 52764), ('1641A106B166', 56364), ('1634A106B166', 59964), ('1639A106B166', 63564), ('1637A106B166', 67164)]&gt;
+</pre>
+
+Doing something similar from Python:
+<pre style="background-color:#F5F5F5"> 
+$ python
+&gt;&gt;&gt; from graphserver.graphdb import GraphDatabase 
+&gt;&gt;&gt; from graphserver.core import State
+&gt;&gt;&gt; gdb = GraphDatabase('redding.gdb')
+&gt;&gt;&gt; gg = gdb.incarnate()
+&gt;&gt;&gt; Loaded 551 vertices
+&gt;&gt;&gt; Loaded 1083 edges
+&gt;&gt;&gt; spt = gg.shortest_path_tree( "sta-3622", "sta-3887", State(1,0) )
+&gt;&gt;&gt; spt
+&lt;graphserver.core.ShortestPathTree object at 0x7f92df35be90&gt;
 </pre>
 
 <h3>Intermingling Public Transit and Street Data</h3> 
