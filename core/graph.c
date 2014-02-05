@@ -13,7 +13,7 @@
   #define INFINITY 1000000000
 #endif
 
-const size_t EDGEPAYLOAD_ENUM_SIZE = sizeof(edgepayload_t);
+DEFINE_ENUM_SIZE_CONST(edgepayload_t);
 
 //GRAPH FUNCTIONS
 
@@ -128,7 +128,7 @@ gVertices( Graph* this, long* num_vertices ) {
 #define LARGEST_ROUTE_SIZE 10000
 
 State*
-gShortestPath( Graph* this, char *from, char *to, State* init_state, int direction, long *size, WalkOptions* options, long timelimit, int hoplimit, long weightlimit ) {
+gShortestPath( Graph* this, char *from, char *to, State* init_state, int direction, long *size, WalkOptions* options, uint64_t timelimit, int hoplimit, uint64_t weightlimit ) {
   //make sure from/to vertices exist
   if( !gGetVertex( this, from ) ) {
     fprintf( stderr, "Origin vertex \"%s\" does not exist\n", from );
@@ -214,7 +214,9 @@ sptPathRetro(Graph* g, char* origin_label) {
   ListNode* incoming = NULL;
   Edge* edge = NULL;
     
-  if (!curr) return NULL;
+  if (!curr) {
+    return NULL;
+  }
 
   Path *path = pathNew(curr, 50, 50);
 	

@@ -1,7 +1,7 @@
 from servable import Servable
 from graphserver.graphdb import GraphDatabase
 import cgi
-from graphserver.core import State, WalkOptions
+from graphserver.core import State, WalkOptions, Graph
 import time
 import sys
 import graphserver
@@ -62,8 +62,12 @@ def postprocess_path(vertices, edges, vertex_events, edge_events):
 
 class RouteServer(Servable):
     def __init__(self, graphdb_filename, vertex_events, edge_events, vertex_reverse_geocoders):
-        graphdb = GraphDatabase( graphdb_filename )
-        self.graph = graphdb.incarnate()
+        if os.path.exists("%s.gbin" % graphdb_filename):
+            self.graph = Graph()
+            self.graph.deserialize(graphdb_filename, os.path.exists("%s.gmm" % graphdb_filename))
+        else:
+            graphdb = GraphDatabase( graphdb_filename )
+            self.graph = graphdb.incarnate()
         self.vertex_events = vertex_events
         self.edge_events = edge_events
         self.vertex_reverse_geocoders = vertex_reverse_geocoders
@@ -133,12 +137,12 @@ class RouteServer(Servable):
             wo.walking_reluctance = walking_reluctance
         if max_walk is not None:
             wo.max_walk = max_walk
-        spt = self.graph.shortest_path_tree( origin, dest, State(1,currtime), wo )
+        spt = self.graph.shortest_path_tree( origin, dest, State(1,currtime), wo, maxtime=4000000000, hoplimit=2000000, weightlimit=4000000000 )
        
         try:
-          vertices, edges = spt.path( dest )
-	except Exception, e:
-	  return json.dumps( {'error':str(e)} )
+            vertices, edges = spt.path( dest )
+        except Exception, e:
+            return json.dumps( {'error':str(e)} )
 
         performance['path_query_time'] = time.time()-t0
         

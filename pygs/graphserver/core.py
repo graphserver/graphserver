@@ -1,9 +1,9 @@
 try:
-    from graphserver.gsdll import libc, lgs, cproperty, ccast, CShadow, instantiate, PayloadMethodTypes
+    from graphserver.gsdll import libc, lgs, cproperty, ccast, CShadow, instantiate, PayloadMethodTypes, LGSTypes
 except ImportError:
     #so I can run this script from the same folder
-    from gsdll import libc, lgs, cproperty, ccast, CShadow, instantiate, PayloadMethodTypes
-from ctypes import string_at, byref, c_int, c_long, c_size_t, c_char_p, c_double, c_void_p, py_object, c_float
+    from gsdll import libc, lgs, cproperty, ccast, CShadow, instantiate, PayloadMethodTypes, LGSTypes
+from ctypes import string_at, byref, c_int, c_long, c_size_t, c_char_p, c_double, c_void_p, py_object, c_float, c_bool, c_ulonglong
 from ctypes import Structure, pointer, cast, POINTER, addressof
 from _ctypes import Py_INCREF, Py_DECREF
 from time import asctime, gmtime
@@ -118,7 +118,45 @@ class Graph(CShadow):
         
         self._cdel(self.soul, free_vertex_payloads, free_edge_payloads)
         self.soul = None
+
+    def serialize(self, basename, mmap=False):
+        gbin_filename = "%s.gbin" % basename
+        mm_filename = "%s.gmm" % basename if mmap else None
+        self.check_destroyed()
+        r = lgs.gSerialize(self.soul, gbin_filename, mm_filename)
+        if r == LGSTypes.ENUM_serialization_status_code_t.OK:
+            return
+        if r == LGSTypes.ENUM_serialization_status_code_t.GRAPH_FILE_NOT_FOUND:
+            raise IOError(2, "No such file or directory: '%s'" % gbin_filename)
+        elif r == LGSTypes.ENUM_serialization_status_code_t.MMAP_FILE_NOT_FOUND:
+            raise IOError(2, "No such file or directory: '%s'" % mm_filename)
+        elif r == LGSTypes.ENUM_serialization_status_code_t.UNSUPPORTED_EDGE_TYPE:
+            raise Exception("Unable to serialize an edge. See STDIO output.");
+        else:
+            raise Exception("Unknown serialization error.")
             
+    def deserialize(self, basename, mmap=False):
+        gbin_filename = "%s.gbin" % basename
+        mm_filename = "%s.gmm" % basename if mmap else None
+        self.check_destroyed()
+        t = now()
+        r = lgs.gDeserialize(self.soul, gbin_filename, mm_filename)
+        if r == LGSTypes.ENUM_serialization_status_code_t.OK:
+            return
+        if r == LGSTypes.ENUM_serialization_status_code_t.GRAPH_FILE_NOT_FOUND:
+            raise IOError(2, "No such file or directory: '%s'" % gbin_filename)
+        elif r == LGSTypes.ENUM_serialization_status_code_t.MMAP_FILE_NOT_FOUND:
+            raise IOError(2, "No such file or directory: '%s'" % mm_filename)
+        elif r == LGSTypes.ENUM_serialization_status_code_t.UNSUPPORTED_EDGE_TYPE:
+            raise Exception("Unable to serialize an edge. See STDIO output.")
+        elif r == LGSTypes.ENUM_serialization_status_code_t.BAD_FILE_SIG:
+            raise IOError(-1, "File signature is bad; either it is corrupt, or built on an incompatible platform.")
+        elif r == LGSTypes.ENUM_serialization_status_code_t.BINARY_INCOMPATIBILITY:
+            raise IOError(-1, "Graph file was built on an incompatible platform.")
+        else:
+            raise Exception("Unknown serialization error.")
+        print "Deserialized graph with %d vertices in %0.2fs" % (self.size, now() - t)
+
     def add_vertex(self, label):
         #Vertex* gAddVertex( Graph* this, char *label );
         self.check_destroyed()
@@ -195,15 +233,15 @@ class Graph(CShadow):
         
         if walk_options is None:
             walk_options = WalkOptions()
-            ret = self._cshortest_path_tree( self.soul, fromv, tov, initstate.soul, walk_options.soul, c_long(maxtime), c_int(hoplimit), c_long(weightlimit) )
+            ret = self._cshortest_path_tree( self.soul, fromv, tov, initstate.soul, walk_options.soul, c_ulonglong(maxtime), c_int(hoplimit), c_ulonglong(weightlimit) )
             walk_options.destroy()
         else:
-            ret = self._cshortest_path_tree( self.soul, fromv, tov, initstate.soul, walk_options.soul, c_long(maxtime), c_int(hoplimit), c_long(weightlimit) )
+            ret = self._cshortest_path_tree( self.soul, fromv, tov, initstate.soul, walk_options.soul, c_ulonglong(maxtime), c_int(hoplimit), c_ulonglong(weightlimit) )
         
         if ret is None:
-	  raise Exception( "Could not create shortest path tree" ) # this shouldn't happen; TODO: more descriptive error
+            raise Exception( "Could not create shortest path tree" ) # this shouldn't happen; TODO: more descriptive error
 
-	return ret
+        return ret
 
     def shortest_path_tree_retro(self, fromv, tov, finalstate, walk_options=None, mintime=0, hoplimit=1000000, weightlimit=2000000000):
         #Graph* gShortestPathTree( Graph* this, char *from, char *to, State* init_state )
@@ -213,13 +251,13 @@ class Graph(CShadow):
             
         if walk_options is None:
             walk_options = WalkOptions()
-            ret = self._cshortest_path_tree_retro( self.soul, fromv, tov, finalstate.soul, walk_options.soul, c_long(mintime), c_int(hoplimit), c_long(weightlimit) )
+            ret = self._cshortest_path_tree_retro( self.soul, fromv, tov, finalstate.soul, walk_options.soul, c_ulonglong(mintime), c_int(hoplimit), c_ulonglong(weightlimit) )
             walk_options.destroy()
         else:
-            ret = self._cshortest_path_tree_retro( self.soul, fromv, tov, finalstate.soul, walk_options.soul, c_long(mintime), c_int(hoplimit), c_long(weightlimit) )
+            ret = self._cshortest_path_tree_retro( self.soul, fromv, tov, finalstate.soul, walk_options.soul, c_ulonglong(mintime), c_int(hoplimit), c_ulonglong(weightlimit) )
 
         if ret is None:
-	  raise Exception( "Could not create shortest path tree" ) # this shouldn't happen; TODO: more descriptive error
+            raise Exception( "Could not create shortest path tree" ) # this shouldn't happen; TODO: more descriptive error
 
         return ret
 
@@ -364,7 +402,7 @@ class ShortestPathTree(CShadow):
         path_pointer = lgs.sptPathRetro( self.soul, origin )
         
         if path_pointer is None:
-	    raise Exception( "A path to %s could not be found"%origin )
+            raise Exception( "A path to %s could not be found"%origin )
             
         path = Path.from_address( path_pointer )
         
@@ -471,8 +509,8 @@ class State(CShadow):
     def dangerous_set_trip_id( self, trip_id ):
         lgs.stateDangerousSetTripId( self.soul, trip_id )
         
-    time           = cproperty(lgs.stateGetTime, c_long, setter=lgs.stateSetTime)
-    weight         = cproperty(lgs.stateGetWeight, c_long, setter=lgs.stateSetWeight)
+    time           = cproperty(lgs.stateGetTime, c_ulonglong, setter=lgs.stateSetTime)
+    weight         = cproperty(lgs.stateGetWeight, c_ulonglong, setter=lgs.stateSetWeight)
     dist_walked    = cproperty(lgs.stateGetDistWalked, c_double, setter=lgs.stateSetDistWalked)
     num_transfers  = cproperty(lgs.stateGetNumTransfers, c_int, setter=lgs.stateSetNumTransfers)
     prev_edge      = cproperty(lgs.stateGetPrevEdge, c_void_p, EdgePayload, setter=lgs.stateSetPrevEdge )
@@ -1072,6 +1110,7 @@ class Street(EdgePayload):
     fall = cproperty(lgs.streetGetFall, c_float, setter=lgs.streetSetFall)
     slog = cproperty(lgs.streetGetSlog, c_float, setter=lgs.streetSetSlog)
     way = cproperty(lgs.streetGetWay, c_long, setter=lgs.streetSetWay)
+    reverse_of_source = cproperty(lgs.streetGetReverseOfSource, c_bool)
     
     def __init__(self,name,length,rise=0,fall=0,reverse_of_source=False):
         self.soul = self._cnew(name, length, rise, fall,reverse_of_source)
@@ -1101,10 +1140,6 @@ class Street(EdgePayload):
         ret.way = way
         return ret
         
-    @property
-    def reverse_of_source(self):
-        return lgs.streetGetReverseOfSource(self.soul)==1
-
 class Egress(EdgePayload):
     length = cproperty(lgs.egressGetLength, c_double)
     name   = cproperty(lgs.egressGetName, c_char_p)
