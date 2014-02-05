@@ -147,7 +147,7 @@ osm-92080455 -> osm-92080381
 Grab the GTFS file for your favorite transit agency. Here, we grab the GTFS for the transit system in Redding, CA:
 <pre style="background-color:#F5F5F5"> $ wget http://trilliumtransit.com/transit_feeds/redding/google_transit.zip -O redding_gtfs.zip</pre>
 <p>Compile the GTFS into a GTFSDB, and then compile that GTFSDB into a graph<p>
-<pre style="background-color:#F5F5F5"> $ gs_gtfsdb_build redding_gtfs.zip redding.gtfsdb
+<pre style="background-color:#F5F5F5"> $ gs_gtfsdb_compile redding_gtfs.zip redding.gtfsdb
  $ gs_import_gtfs redding.gdb redding.gtfsdb</pre>
 <p>Use gs_gdb_inspect to check that your new transit graph is in good shape</p>
 <pre style="background-color:#F5F5F5"> $ gs_gdb_inspect redding.gdb sta-3622</pre>
@@ -208,7 +208,7 @@ sta-3622 -> psv-0-000-004-105A166
 <p>Download a biggie GTFS file. Here's the one for the Seattle area:</p>
 <pre style="background-color:#F5F5F5"> $ wget http://www.gtfs-data-exchange.com/gtfs/badhill_20091208_1910.zip</pre>
 <p>Compile it into a GTFSDB. This will take a few minutes</p>
-<pre style="background-color:#F5F5F5"> $ gs_gtfsdb_build badhill_20091208_1910.zip kingco.gtfsdb</pre>
+<pre style="background-color:#F5F5F5"> $ gs_gtfsdb_compile badhill_20091208_1910.zip kingco.gtfsdb</pre>
 <p>Check the bounds of the GTFSDB</p>
 <pre style="background-color:#F5F5F5"> $ sqlite3 kingco.gtfsdb "select min(stop_lon),min(stop_lat),max(stop_lon),max(stop_lat) from stops"</pre>
 returns:
